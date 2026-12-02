@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendar at a glance</title>
+<style>
+:root{font:100% system-ui;color:#e9f0ff;background:#101729;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0}main{max-width:64rem;margin:auto;padding:clamp(1rem,5vw,4rem)}
+h1{font-size:clamp(2.4rem,7vw,4.6rem);letter-spacing:-.07em;margin:.15em 0 .4em;line-height:1}
+p,small{color:#b5c5e0}.panel{background:#19253d;border:1px solid #344763;border-radius:1.25rem;padding:clamp(1rem,4vw,2rem);margin:1.5rem 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:1rem}.stats strong{display:block;font-size:1.75rem;color:#a9f3dc}
+button{font:inherit;color:inherit;background:#233450;border:1px solid #526788;border-radius:.65rem;padding:.6rem .8rem;cursor:pointer}
+button[aria-pressed=true]{border-color:#a9f3dc;background:#294855}button:focus-visible{outline:3px solid #f3d483;outline-offset:3px}
+#days{display:grid;gap:.5rem;margin:1rem 0}#days button{display:grid;grid-template-columns:5rem 1fr 5rem;text-align:left;gap:.5rem;align-items:center}
+#days b{text-align:right;font-size:.875rem}.track{height:.75rem;background:#101729;border-radius:1rem}.bar{display:block;height:100%;border-radius:inherit;background:#a9f3dc}
+h2{margin-top:0}#detail{min-height:3rem}
+</style>
+<main>
+<p>December 2–8, 2026 · Mountain Time</p>
+<h1>Calendar at a glance</h1>
+<section class="panel stats" aria-label="Weekly totals">
+<div><strong>40</strong>events</div><div><strong>26h 25m</strong>scheduled time</div><div><strong>3 days</strong>with overlaps</div>
+</section>
+<section class="panel">
+<h2>Daily workload</h2>
+<div aria-label="Chart metric" role="group"><button id="events" aria-pressed="true">Events</button> <button id="duration" aria-pressed="false">Scheduled time</button></div>
+<div id="days" aria-label="Select a day"></div>
+<p id="detail" aria-live="polite"></p>
+<small>Primary calendar snapshot. Scheduled time counts overlapping minutes once.</small>
+</section>
+</main>
+<script>
+const days = [{"day":2,"count":18,"min":795,"over":7},{"day":3,"count":7,"min":390,"over":1},{"day":4,"count":5,"min":75,"over":2},{"day":5,"count":0,"min":0,"over":0},{"day":6,"count":2,"min":30,"over":0},{"day":7,"count":4,"min":140,"over":0},{"day":8,"count":4,"min":155,"over":0}];
+const weekdays = ['Wed','Thu','Fri','Sat','Sun','Mon','Tue'];
+const chart = document.querySelector('#days');
+const detail = document.querySelector('#detail');
+const events = document.querySelector('#events');
+const duration = document.querySelector('#duration');
+let metric = 'count';
+let selected = 0;
+const time = minutes => [Math.floor(minutes / 60) && Math.floor(minutes / 60) + 'h', minutes % 60 && minutes % 60 + 'm'].filter(Boolean).join(' ') || '0m';
+function select(index) {
+  selected = index;
+  const day = days[index];
+  [...chart.children].forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+  detail.textContent = weekdays[index] + ', Dec ' + day.day + ' · ' + day.count + ' events · ' + time(day.min) + ' scheduled · ' + (day.over ? 'Overlaps present' : 'No overlaps');
+}
+function render() {
+  const max = Math.max(...days.map(day => day[metric]));
+  events.setAttribute('aria-pressed', String(metric === 'count'));
+  duration.setAttribute('aria-pressed', String(metric === 'min'));
+  chart.replaceChildren(...days.map((day, index) => {
+    const button = document.createElement('button');
+    const value = metric === 'min' ? time(day.min) : day.count + ' events';
+    button.type = 'button';
+    button.innerHTML = '<span>' + weekdays[index] + ' ' + day.day + '</span><span class="track" aria-hidden="true"><span class="bar" style="width:' + day[metric] / max * 100 + '%"></span></span><b>' + value + '</b>';
+    button.addEventListener('click', () => select(index));
+    return button;
+  }));
+  select(selected);
+}
+events.addEventListener('click', () => { metric = 'count'; render(); });
+duration.addEventListener('click', () => { metric = 'min'; render(); });
+render();
+</script>
+</html>
